@@ -387,8 +387,8 @@ for(const x of[-3.85,3.85]){
 // Three gated AI plots, each with a sign and a clear opening toward the walkway.
 aiHomes.forEach((p,i)=>{
  const plot=new T.Group();plot.position.set(p.x,0,p.z);scene.add(plot);
- mesh(new T.CylinderGeometry(1.55,1.65,.16,32),plotFloor,plot,0,.04,0);
- mesh(new T.TorusGeometry(1.58,.065,8,40),plotRim,plot,0,.14,0);
+ mesh(new T.CylinderGeometry(1.55,1.65,.16,32),new T.MeshStandardMaterial({color:0x211a14,roughness:.94}),plot,0,.04,0);
+ mesh(new T.TorusGeometry(1.58,.065,8,40),new T.MeshStandardMaterial({color:0x681713,roughness:.55,metalness:.18,emissive:0x210302}),plot,0,.14,0);
  for(let j=0;j<10;j++){const a=j/10*PI*2;if(Math.sin(a)>-.22)continue;const x=Math.cos(a)*1.53,z=Math.sin(a)*1.53;mesh(cyl(.045,.06,1.05,8),M.wood,plot,x,.58,z);if(j%2===0)mesh(sph(.07,8),botGold,plot,x,1.13,z)}
  // Gate posts and a raised lintel frame the entrance facing the public corridor.
  for(const x of[-.62,.62]){mesh(box(.13,1.45,.16),M.wood,plot,x,.72,-1.52);mesh(sph(.11,10),botGold,plot,x,1.48,-1.52)}
