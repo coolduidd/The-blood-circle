@@ -213,6 +213,7 @@ function handMesh(side){const g=new T.Group(),m=hide.clone(),nail=new T.MeshStan
  const seg=(p,r1,r2,l)=>{const L=[];for(let i=0;i<=16;i++){const u=i/16,e=u<.12?Math.sqrt(1-((.12-u)/.12)**2):u>.85?Math.sqrt(Math.max(0,1-((u-.85)/.15)**2)):1;L.push(new T.Vector2(Math.max(.0003,lerp(r1,r2,u)*e*(1+.08*Math.sin(u*PI))),-r1*.75+u*(l+r1*.75+r2*.85)))}mesh(new T.LatheGeometry(L,22),m,p,0,0,0,-PI/2).scale.x=1.08};
  for(let i=0;i<2;i++){const sx=i?side:-side,r=.0245,L=i?.046:.042,k=new T.Group();k.position.set(sx*.026,.002,-.036);k.rotation.y=-sx*.09;g.add(k);mesh(rough(sph(r*1.16,16),.05,60),m,k,0,.003,0);seg(k,r,r*.96,L);const e=new T.Group();e.position.z=-L;k.add(e);seg(e,r*.97,r*.88,L*.72);const t=new T.Group();t.position.z=-L*.72;e.add(t);seg(t,r*.88,r*.74,L*.5);mesh(sph(r*.62,12),nail,t,0,r*.52,-L*.42).scale.set(1,.42,1.2);g.f.push([k,e,t])}
  const k=new T.Group();k.position.set(-side*.04,-.006,.016);k.rotation.y=side*.75;g.add(k);seg(k,.0265,.0235,.044);const e=new T.Group();e.position.z=-.044;k.add(e);seg(e,.0235,.0185,.032);mesh(sph(.0145,12),nail,e,0,.0115,-.028).scale.set(1,.42,1.2);g.th=[k,e];
+ g.bloodyParts=[];for(const finger of [...g.f.flat(),...g.th])finger.traverse(part=>{if(part.isMesh){part.material=m.clone();part.material.userData.baseColor=part.material.color.clone();g.bloodyParts.push(part)}});
  const arm=(z)=>.032+.018*clamp((z-.025)/.1,0,1)+.002*Math.sin(z*40);{const L=[];for(let i=0;i<=20;i++){const z=.025+i/20*.105;L.push(new T.Vector2(arm(z),z))}mesh(new T.LatheGeometry(L,20),m,g,0,0,0,PI/2)}
  const F=[];for(let i=0;i<650;i++){const z=.025+R()*.105,a=R()*2*PI,r=arm(z);F.push([V(Math.cos(a)*r,Math.sin(a)*r,z),V(Math.cos(a)*.6,Math.sin(a)*.6,-.85).normalize(),.012+R()*.01])}
  for(let i=0;i<420;i++){const a=(R()-.5)*1.7,z=R()*.062;F.push([V(Math.sin(a)*.05,.026*Math.cos(a)+.001,z-.008),V(Math.sin(a)*.3,.42,-.8).normalize(),.013+R()*.014])}
@@ -352,19 +353,30 @@ function goMain(){S.main=true;S.stage=9;B.st='back';setWorld();save();say('Your 
 const buzz=(h,a,ms)=>{try{h?.src?.gamepad?.hapticActuators?.[0]?.pulse(a,ms)}catch{}};
 const hold=(h,k,o)=>{h.held={k,o}};
 function openLid(h){cup.open=true;const l=cup.g.lid;scene.attach(l);lidLoose=l;snd.pop();buzz(h,.6,60);if(xr())hold(h,'lid',l);else{l.position.set(cup.g.position.x+.22,.02,cup.g.position.z+.06);l.rotation.set(.12,0,0)}if(!S.main)S.stage=1}
-function dip(h){if(h.wet<3.5){snd.wet();buzz(h,.4,80)}h.wet=4.5;h.col='#'+new T.Color(BLOOD[cup.t].c).multiplyScalar(cup.t?1:.6).getHexString();h.o.m.color.set(BLOOD[cup.t].c).multiplyScalar(cup.t?5:9);h.o.m.roughness=.35;h.smear=null}
+function setFingerBlood(h,on,color=BLOOD[0].c){
+ for(const part of h.o.bloodyParts||[]){
+  const mat=part.material;
+  if(on){mat.color.set(color).multiplyScalar(1.1);if(mat.emissive){mat.emissive.set(color).multiplyScalar(.22);mat.emissiveIntensity=.35}}
+  else{mat.color.copy(mat.userData.baseColor||new T.Color(0x403630));if(mat.emissive){mat.emissive.set(0x000000);mat.emissiveIntensity=0}}
+ }
+}
+function dip(h){
+ if(h.wet<3.5){snd.wet();buzz(h,.4,80)}
+ h.wet=4.5;h.col='#'+new T.Color(BLOOD[cup.t].c).multiplyScalar(1.1).getHexString();
+ setFingerBlood(h,true,BLOOD[cup.t].c);h.smear=null
+}
 function smearAt(h,x,z){
  if(!cup||mon||h.wet<=0||shape<0||shape>1)return;
  const l=h.smear||{x,z},d=Math.hypot(x-l.x,z-l.z),n=Math.max(1,Math.ceil(d/.022));
  if(d<.004&&h.smear)return;
  for(let i=1;i<=n;i++){
-  const a=lerp(l.x,x,i/n),b=lerp(l.z,z,i/n),sx=a-C.x,sz=b-C.z;
-  dab(a,b,h.col);
+  const a=lerp(l.x,x,i/n),b=lerp(l.z,z,i/n),pa=lerp(l.x,x,(i-1)/n),pb=lerp(l.z,z,(i-1)/n),sx=a-C.x,sz=b-C.z;
+  dab(a,b,h.col,a-pa,b-pb);
   if(traceSamples[shape].length<2600)traceSamples[shape].push({x:sx,z:sz});
   for(const p of pts[shape]||[])if(Math.hypot(sx-p.x,sz-p.z)<.1)p.on=true;
  }
  h.smear={x,z};h.wet-=d;if(R()<.25)snd.smear();buzz(h,.15,20);
- if(h.wet<=0){h.wet=0;say('Your hand is dry. Dip it again.')}
+ if(h.wet<=0){h.wet=0;setFingerBlood(h,false);say('The blood dried off your fingertips. Dip again.')}
  if(shape===0&&cov(0)>.88){
   circleAccuracy=traceScore(0);drawGuide(1);if(!S.main)S.stage=3;snd.o(60,120,.8,.3);
   say('Circle accuracy: '+circleAccuracy+'%. Now trace the star.');
@@ -636,7 +648,7 @@ step=function(dt){
 const head=V(0,1.65,1.2),q=new T.Quaternion(),ray=new T.Ray();let aim=null,fl=0,nextFl=9,tm=0;
 function move(x,z,s,a){if(!x&&!z)return;const l=Math.max(1,Math.hypot(x,z)),c=Math.cos(a),n=Math.sin(a);rig.position.x+=(x*c+z*n)/l*s;rig.position.z+=(z*c-x*n)/l*s;const L=6,dx=head.x-lastRig.x,dz=head.z-lastRig.z;rig.position.x=clamp(rig.position.x,-L-dx,L-dx);rig.position.z=clamp(rig.position.z,-L-dz,L-dz);if(Math.hypot(rig.position.x-3,rig.position.z+1)<.95){const d=Math.hypot(rig.position.x-3,rig.position.z+1);rig.position.x=3+(rig.position.x-3)/d*.95;rig.position.z=-1+(rig.position.z+1)/d*.95}}
 const lastRig=V(0,0,0);
-function curl(h){const c=h.held?1.2:h.grip?1:h.smear?.05:h.an?.02:.28;h.o.f.forEach(([a,b,t])=>{a.rotation.x=lerp(a.rotation.x,-c,.3);b.rotation.x=lerp(b.rotation.x,-c*1.25,.3);t.rotation.x=lerp(t.rotation.x,-c*.75,.3)});const w=h.held||h.grip?1:0,[k,e]=h.o.th;k.rotation.x=lerp(k.rotation.x,-w*.75,.3);e.rotation.x=lerp(e.rotation.x,-w*.8-.1,.3);if(!h.wet&&h.o.m.roughness<.5){h.o.m.color.lerp(new T.Color(1,.8,.76),.03)}}
+function curl(h){const c=h.held?1.2:h.grip?1:h.smear?.05:h.an?.02:.28;h.o.f.forEach(([a,b,t])=>{a.rotation.x=lerp(a.rotation.x,-c,.3);b.rotation.x=lerp(b.rotation.x,-c*1.25,.3);t.rotation.x=lerp(t.rotation.x,-c*.75,.3)});const w=h.held||h.grip?1:0,[k,e]=h.o.th;k.rotation.x=lerp(k.rotation.x,-w*.75,.3);e.rotation.x=lerp(e.rotation.x,-w*.8-.1,.3);}
 function step(dt){tm+=dt;wind.value=rainU.t.value=tm%1000;cam.getWorldPosition(head);lastRig.copy(rig.position);
  // Locomotion is driven by the tracked palms; no long first-person forearms are rendered.
  for(const a of gorillaArms)a.g.visible=false;
