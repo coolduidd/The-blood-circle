@@ -40,7 +40,6 @@ export class Matchmaker {
     while (usedPlots.has(plot)) plot++;
 
     const playerId = crypto.randomUUID();
-    server.accept();
     server.serializeAttachment({ room, plot, playerId });
     this.state.acceptWebSocket(server);
 
