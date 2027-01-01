@@ -363,29 +363,66 @@ function netAutoJoin(){if(net.socket||net.connecting)return;net.connecting=true;
 function netLeave(){try{net.socket?.close()}catch{}net.socket=null;net.connecting=false;net.links.clear();for(const g of net.remote.values())scene.remove(g);net.remote.clear();netStatus('Disconnected')}
 $('bcReconnect').onclick=netAutoJoin;$('bcLeave').onclick=netLeave;
 
-// ---------- public ritual monkey bots ----------
+// ---------- AI plot neighborhood and detailed monkey cult bots ----------
 const bloodBots=[];
-const botSkin=new T.MeshStandardMaterial({color:0x5a3828,roughness:.9});
-const botFace=new T.MeshStandardMaterial({color:0x24140f,roughness:.85});
-const botEyes=new T.MeshBasicMaterial({color:0xff4930});
+const botSkin=new T.MeshStandardMaterial({color:0x68432f,roughness:.86});
+const botSkinLight=new T.MeshStandardMaterial({color:0x8a5b40,roughness:.9});
+const botFace=new T.MeshStandardMaterial({color:0x21130f,roughness:.9});
+const botMuzzle=new T.MeshStandardMaterial({color:0x4b3028,roughness:.95});
+const botEyes=new T.MeshStandardMaterial({color:0xff3924,emissive:0x9d1008,emissiveIntensity:2.4,roughness:.2});
+const botCloth=new T.MeshStandardMaterial({color:0x263c28,roughness:1});
+const botGold=new T.MeshStandardMaterial({color:0x9a7137,metalness:.7,roughness:.3});
+const aiHomes=[V(-3.25,0,13),V(3.25,0,13),V(0,0,19)];
+// A broad, level grass corridor leads from the AI plots to the shared ritual circle.
+const aiWalk=new T.Group();scene.add(aiWalk);
+mesh(box(8.2,.12,23),new T.MeshStandardMaterial({color:0x29462a,roughness:1}),aiWalk,0,-.035,9.2);
+mesh(box(7.4,.035,22),new T.MeshStandardMaterial({color:0x47723a,roughness:1}),aiWalk,0,.035,9.2);
+for(const x of[-4.15,4.15]){
+ mesh(box(.22,.38,23),M.stone,aiWalk,x,.16,9.2);
+ for(let z=-1;z<21;z+=1.4)mesh(sph(.12,7),new T.MeshStandardMaterial({color:0x5d8a43,roughness:1}),aiWalk,x,.43,z);
+}
+// Three gated AI plots, each with a sign and a clear opening toward the walkway.
+aiHomes.forEach((p,i)=>{
+ const plot=new T.Group();plot.position.set(p.x,0,p.z);scene.add(plot);
+ mesh(new T.CylinderGeometry(1.55,1.65,.16,32),plotFloor,plot,0,.04,0);
+ mesh(new T.TorusGeometry(1.58,.065,8,40),plotRim,plot,0,.14,0);
+ for(let j=0;j<10;j++){const a=j/10*PI*2;if(Math.sin(a)>-.22)continue;const x=Math.cos(a)*1.53,z=Math.sin(a)*1.53;mesh(cyl(.045,.06,1.05,8),M.wood,plot,x,.58,z);if(j%2===0)mesh(sph(.07,8),botGold,plot,x,1.13,z)}
+ // Gate posts and a raised lintel frame the entrance facing the public corridor.
+ for(const x of[-.62,.62]){mesh(box(.13,1.45,.16),M.wood,plot,x,.72,-1.52);mesh(sph(.11,10),botGold,plot,x,1.48,-1.52)}
+ mesh(box(1.38,.14,.18),M.wood,plot,0,1.43,-1.52);
+ const sign=label('AI PLOT '+(i+1),.9,'#b9e4a0');sign.position.set(0,1.78,-1.52);plot.add(sign);
+ // Small green planting around each private plot.
+ for(let j=0;j<18;j++){const a=R()*PI*2,r=1.25+R()*.45;mesh(cyl(.012,.025,.2,5),new T.MeshStandardMaterial({color:0x477b37}),plot,Math.cos(a)*r,.1,Math.sin(a)*r)}
+});
 function makeBloodBot(i){
- const g=new T.Group();
- mesh(new T.CapsuleGeometry(.24,.48,5,10),botSkin,g,0,.72,0);
- mesh(new T.SphereGeometry(.25,14,12),botSkin,g,0,1.17,.035);
- mesh(new T.SphereGeometry(.17,12,10),botFace,g,0,1.12,.205);
- for(const x of[-.085,.085]){mesh(sph(.027,10),botEyes,g,x,1.2,.34);mesh(sph(.07,10),botSkin,g,x*2.5,.78,.03)}
+ const g=new T.Group(),torso=new T.Group();g.add(torso);
+ mesh(new T.CapsuleGeometry(.28,.48,7,12),botSkin,torso,0,.77,0);
+ mesh(new T.SphereGeometry(.3,20,16),botSkin,torso,0,1.25,.035);
+ mesh(new T.SphereGeometry(.225,18,14),botFace,torso,0,1.19,.22);
+ mesh(new T.SphereGeometry(.14,16,12),botMuzzle,torso,0,1.08,.36);
+ mesh(new T.SphereGeometry(.045,12,10),botFace,torso,0,1.11,.475);
  for(const x of[-1,1]){
-  const arm=mesh(new T.CapsuleGeometry(.085,.43,4,8),botSkin,g,x*.31,.69,.015,0,0,x*.42);
-  arm.rotation.z=x*.28;
-  mesh(new T.CapsuleGeometry(.095,.22,4,8),botSkin,g,x*.13,.27,.015);
+  mesh(new T.SphereGeometry(.105,14,12),botSkinLight,torso,x*.29,1.27,.02);
+  mesh(new T.SphereGeometry(.052,12,10),botFace,torso,x*.29,1.27,.09);
+  mesh(new T.SphereGeometry(.038,12,10),botEyes,torso,x*.105,1.29,.405);
+  mesh(new T.SphereGeometry(.012,8,8),new T.MeshBasicMaterial({color:0xffd8c5}),torso,x*.105-.01,1.30,.437);
+  const arm=new T.Group();arm.position.set(x*.28,.91,0);torso.add(arm);
+  mesh(new T.CapsuleGeometry(.105,.43,6,10),botSkin,arm,x*.12,-.27,0,0,0,x*.28);
+  mesh(new T.SphereGeometry(.12,12,10),botSkinLight,arm,x*.17,-.53,.04);
+  for(let f=0;f<4;f++)mesh(new T.CapsuleGeometry(.035,.12,4,7),botSkin,arm,x*(.12+f*.035),-.64,.08+f*.025);
+  const leg=new T.Group();leg.position.set(x*.14,.42,0);torso.add(leg);
+  mesh(new T.CapsuleGeometry(.105,.28,5,9),botSkin,leg,0,-.13,0);
+  mesh(new T.SphereGeometry(.13,12,10),botSkinLight,leg,0,-.31,.07);
  }
+ mesh(new T.CapsuleGeometry(.24,.12,4,10),botCloth,torso,0,.72,-.09);
  const vessel=new T.Group();
- mesh(cyl(.13,.16,.22,16),M.black,vessel,0,.12,0);
- mesh(cyl(.11,.11,.025,16),new T.MeshStandardMaterial({color:0x9d1712,emissive:0x4a0502}),vessel,0,.245,0);
- vessel.position.set(.28,.8,.18);g.add(vessel);
- g.position.set(C.x+Math.cos(i*2.1)*2.35,0,C.z+Math.sin(i*2.1)*2.35);
- scene.add(g);
- return {g,vessel,i,phase:'guard',timer:7+i*4,attack:0,blood:[0,0,0,0],angle:i*2.1};
+ mesh(cyl(.16,.19,.25,20),M.iron,vessel,0,.13,0);
+ mesh(cyl(.13,.13,.035,20),new T.MeshStandardMaterial({color:0x9d1712,emissive:0x4a0502,emissiveIntensity:.8}),vessel,0,.275,0);
+ mesh(new T.TorusGeometry(.145,.025,8,20),botGold,vessel,0,.28,0);
+ const blood=new T.Mesh(new T.CircleGeometry(.105,20),new T.MeshBasicMaterial({color:0x9d0808}));blood.rotation.x=-PI/2;blood.position.y=.3;vessel.add(blood);
+ vessel.position.set(.38,.88,.18);g.add(vessel);
+ g.position.copy(aiHomes[i]);g.rotation.y=PI;scene.add(g);
+ return {g,vessel,i,phase:'home',timer:7+i*4,attack:0,blood:[0,0,0,0],angle:i*2.1,home:aiHomes[i].clone()};
 }
 for(let i=0;i<3;i++)bloodBots.push(makeBloodBot(i));
 let botSummonTimer=11,botSummonInProgress=false;
@@ -394,39 +431,36 @@ function bloodBotStep(dt){
  botSummonTimer-=dt;
  for(const b of bloodBots){
   b.timer-=dt;b.attack-=dt;
-  const target=mon?mon.g.position:V(C.x,0,C.z);
-  const dx=target.x-b.g.position.x,dz=target.z-b.g.position.z,dist=Math.hypot(dx,dz);
-  const radius=mon?Math.max(1.1,mon.d.s*.9):2.35;
-  const tx=target.x+(mon?Math.cos(b.angle)*radius:Math.cos(b.angle)*.35);
-  const tz=target.z+(mon?Math.sin(b.angle)*radius:Math.sin(b.angle)*.35);
-  const mx=tx-b.g.position.x,mz=tz-b.g.position.z,md=Math.hypot(mx,mz);
-  if(md>.18){b.g.position.x+=mx/md*dt*(mon?1.65:1.05);b.g.position.z+=mz/md*dt*(mon?1.65:1.05)}
+  const target=mon?mon.g.position:(b.phase==='home'?b.home:C);
+  const radius=mon?Math.max(1.1,mon.d.s*.9):1.9;
+  const tx=mon?target.x+Math.cos(b.angle)*radius:target.x;
+  const tz=mon?target.z+Math.sin(b.angle)*radius:target.z;
+  const dx=tx-b.g.position.x,dz=tz-b.g.position.z,dist=Math.hypot(dx,dz);
+  if(dist>.2){b.g.position.x+=dx/dist*dt*(mon?1.55:1.25);b.g.position.z+=dz/dist*dt*(mon?1.55:1.25)}
   b.g.rotation.y=Math.atan2(dx,dz);
-  b.vessel.position.y=.8+Math.sin(tm*4+b.i)*.025;
-  if(mon&&mon.st!=='rise'&&dist<radius+1.2&&b.attack<=0){
-   b.attack=.72+R()*.3;
-   // Monkey bots take turns attacking the active monster.
-   strike(7+R()*5,null);
-  }
+  b.vessel.position.y=.88+Math.sin(tm*4+b.i)*.035;
+  if(mon&&mon.st!=='rise'&&dist<radius+1.2&&b.attack<=0){b.attack=.72+R()*.3;strike(8+R()*7,null)}
+  if(!mon&&b.phase==='outbound'&&Math.hypot(b.g.position.x-C.x,b.g.position.z-C.z)<2.1)b.phase='offering';
+  if(!mon&&b.phase==='returning'&&b.g.position.distanceTo(b.home)<.35)b.phase='home';
  }
  if(botSummonTimer<=0&&!mon&&!cup&&!botSummonInProgress){
   botSummonTimer=24+R()*9;
-  // Every public ritual attempt has an exact 50/50 chance to awaken a monster.
   if(R()<.5){
    botSummonInProgress=true;
    const bot=bloodBots[Math.floor(R()*bloodBots.length)];
-   bot.phase='summoning';
+   bot.phase='outbound';
    const tier=Math.max(0,bot.blood.reduce((best,count,i)=>count?i:best,0));
-   say('The monkey cult is placing its blood offering in the public ritual circle…');
-   setTimeout(()=>{
-    if(S.main&&!mon&&!cup){
-     newCup(tier,V(C.x+.72,.01,C.z+.65));
-     summon();
-     say('The monkey cult awakened a monster!');
-    }
-    bot.phase='guard';botSummonInProgress=false;
-   },1800);
-  }else say('The monkey cult tried to summon… nothing answered.');
+   say('An AI monkey is bringing a blood offering from its own plot…');
+   const offer=()=>{
+    if(!S.main){bot.phase='home';botSummonInProgress=false;return}
+    if(Math.hypot(bot.g.position.x-C.x,bot.g.position.z-C.z)>2.2){setTimeout(offer,500);return}
+    bot.phase='offering';
+    newCup(tier,V(C.x+.72,.01,C.z+.65));summon();
+    say('The AI monkey placed its blood offering in the public circle!');
+    bot.phase='returning';botSummonInProgress=false;
+   };
+   offer();
+  }else say('The AI monkeys tried to summon… nothing answered.');
  }
 }
 
