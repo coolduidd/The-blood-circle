@@ -280,6 +280,20 @@ function die(){const{d,g}=mon,p=g.position;scene.remove(g);if(!d.bone){spray(p.x
 /* blood spray + sparks */
 const sp=[];const spm=new T.MeshStandardMaterial({color:0x6a0806,roughness:.2});const spg=sph(.014,6);
 function spray(x,y,z,m=spm,n=14){for(let i=0;i<n;i++){const o=new T.Mesh(spg,m);o.position.set(x,y,z);scene.add(o);sp.push({o,v:V((R()-.5)*3,R()*2.5,(R()-.5)*3),t:1})}}
+const gorePuddles=[];
+function bloodPool(x,z,size=1){
+ if(gorePuddles.length>=12){const old=gorePuddles.shift();scene.remove(old.o);old.o.geometry.dispose();old.m.dispose()}
+ const m=new T.MeshBasicMaterial({color:0x500506,transparent:true,opacity:.72,depthWrite:false});
+ const o=new T.Mesh(new T.CircleGeometry(.38*Math.min(1.8,size),28),m);
+ o.rotation.x=-PI/2;o.position.set(x,.025,z);o.scale.set(1.25,.72,1);scene.add(o);
+ gorePuddles.push({o,m,t:22});
+}
+function gorePoolStep(dt){
+ for(let i=gorePuddles.length;i--;){
+  const p=gorePuddles[i];p.t-=dt;p.m.opacity=.72*clamp(p.t/4,0,1);
+  if(p.t<=0){scene.remove(p.o);p.o.geometry.dispose();p.m.dispose();gorePuddles.splice(i,1)}
+ }
+}
 /* rain */
 const rainU={t:{value:0},c:{value:V(0,0,0)}};
 {const N=2600,p=new Float32Array(N*6);for(let i=0;i<N;i++){const x=R()*14,y=R()*8,z=R()*14;p.set([x,y,z,x,y,z],i*6)}const e=new Float32Array(N*2);for(let i=0;i<N;i++)e[i*2+1]=1;const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(p,3));g.setAttribute('e',new T.BufferAttribute(e,1));
@@ -561,7 +575,7 @@ function step(dt){tm+=dt;wind.value=rainU.t.value=tm%1000;cam.getWorldPosition(h
  bag.visible=B.st!=='back';if(B.st==='pour'){B.t+=dt;const k=Math.min(1,B.t/.6);bag.position.lerp(V(HOP.x-.1,HOP.y+.65,HOP.z),.15);bag.rotation.set(0,0,-k*2.7);if(B.t>.8&&B.n.length)dump();if(B.t>2.4)B.st='back'}
  for(const b of bones)if(b.st==='fall'){b.vy-=9*dt;b.g.position.y+=b.vy*dt;b.g.rotation.x+=dt*3;if(b.g.position.y<b.fl){b.g.position.y=b.fl;b.st='rest';b.g.rotation.set(b.fl>.08?.3:PI/2,0,b.rx)}}
  for(let i=sp.length;i--;){const s=sp[i];s.v.y-=9*dt;s.o.position.addScaledVector(s.v,dt);s.t-=dt;if(s.t<0||s.o.position.y<0){scene.remove(s.o);sp.splice(i,1)}}
- chipStep(dt);
+ chipStep(dt);gorePoolStep(dt);
  if(grind>0){grind-=dt;rollers[0].rotation.x+=dt*14;rollers[1].rotation.x-=dt*14;grinder.position.x=3+(R()-.5)*.012}
  if(mon&&(playing||v))monster(dt);bloodBotStep(dt);glow.intensity=lerp(glow.intensity,mon?.st==='rise'?16:shape===1&&cup?2:0,.05);paint.material.emissiveIntensity=lerp(paint.material.emissiveIntensity,mon?1.4:.03,.04);
  for(const[f,l]of flames){const n=.85+.3*Math.sin(tm*11+l.position.x)*Math.sin(tm*7.3);l.intensity=6*n;f&&f.scale.set(1,.85+n*.25,1)}
