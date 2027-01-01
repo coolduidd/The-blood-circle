@@ -222,6 +222,21 @@ const hands=[-1,1].map((s,i)=>{const o=handMesh(s);scene.add(o);return{o,i,s,pos
 // Thick, tapered gorilla forearms bridge the player's shoulders to the tracked hands.
 const gorillaArms=[-1,1].map(side=>{const g=new T.Group(),mat=hide.clone();const arm=mesh(new T.CylinderGeometry(.075,.145,1,24,8),mat,g);arm.geometry.translate(0,-.5,0);const cuff=mesh(new T.TorusGeometry(.105,.018,8,18),M.leather,g);return{g,arm,cuff,side}});
 gorillaArms.forEach(a=>scene.add(a.g));
+/* First-person body: torso and legs stay beneath the headset, with the torso pivot following head pitch. */
+const localBody=new T.Group(),localBodyPivot=new T.Group();
+scene.add(localBody);localBody.add(localBodyPivot);
+const localHide=new T.MeshStandardMaterial({color:0x514237,roughness:.96});
+const localCloth=new T.MeshStandardMaterial({color:0x302b26,roughness:1});
+mesh(new T.CapsuleGeometry(.23,.43,6,12),localHide,localBody,0,.94,0);
+mesh(new T.SphereGeometry(.24,16,12),localCloth,localBody,0,.58,.025).scale.set(1,.62,.9);
+for(const side of[-1,1]){
+ const leg=new T.Group();leg.position.set(side*.13,.42,0);localBody.add(leg);
+ mesh(new T.CapsuleGeometry(.085,.39,5,9),localHide,leg,0,0,0);
+ mesh(new T.SphereGeometry(.105,12,10),localCloth,leg,0,-.24,.06).scale.set(1,.55,1.35);
+}
+localBodyPivot.position.set(0,.98,0);localBody.add(localBodyPivot);
+mesh(new T.SphereGeometry(.17,14,12),localHide,localBodyPivot,0,-.05,0).scale.set(1.35,.78,.9);
+
 
 const weapon=new T.Group();{const P=[];for(let i=0;i<11;i++){const w=i>3?.02:0;P.push(V((R()-.5)*w*1.6,(R()-.5)*w*1.6,.2-i*.13))}tube(P,.0175,.0125,M.stick,weapon,9,14,.13);
  const end=P[10],tp=mesh(rough(new T.ConeGeometry(.0128,.17,14),.05,60),M.raw,weapon,end.x,end.y,end.z-.08,-PI/2);
@@ -705,7 +720,13 @@ function step(dt){tm+=dt;wind.value=rainU.t.value=tm%1000;cam.getWorldPosition(h
  // Locomotion is driven by the tracked palms; no long first-person forearms are rendered.
  for(const a of gorillaArms)a.g.visible=false;
  rainU.c.value.copy(head);for(const m of mists){m.position.x+=dt*.12;if(m.position.x>11)m.position.x=-11;m.lookAt(head.x,m.position.y,head.z)}const v=xr();
- if(v){vrInput(dt);const face=hy();for(const h of hands)if(h.g&&h.an){h.o.position.copy(h.pos);h.o.rotation.set(0,face,0,'YXZ')}}else{if(playing){const f=(key.ShiftLeft?3.9:2.5)*dt;move((key.KeyD||key.ArrowRight?1:0)-(key.KeyA||key.ArrowLeft?1:0)+mvv.x,(key.KeyS||key.ArrowDown?1:0)-(key.KeyW||key.ArrowUp?1:0)+mvv.y,f,yaw)}rig.rotation.y=0;rig.position.y=0;cam.position.set(0,1.65+(calm?0:Math.sin(tm*1.6)*.006),0);cam.rotation.set(pitch,yaw,0,'YXZ');cam.updateMatrixWorld();cam.getWorldPosition(head);
+ if(v){
+  vrInput(dt);
+  const face=hy(),view=V(0,0,0);cam.getWorldDirection(view);
+  localBody.visible=true;localBody.position.copy(rig.position);localBody.rotation.y=face;
+  localBodyPivot.rotation.x=clamp(Math.asin(clamp(view.y,-1,1)),-1.15,1.15);
+  for(const h of hands)if(h.g&&h.an){h.o.position.copy(h.pos);h.o.rotation.set(0,face,0,'YXZ')}
+ }else{localBody.visible=false;if(playing){const f=(key.ShiftLeft?3.9:2.5)*dt;move((key.KeyD||key.ArrowRight?1:0)-(key.KeyA||key.ArrowLeft?1:0)+mvv.x,(key.KeyS||key.ArrowDown?1:0)-(key.KeyW||key.ArrowUp?1:0)+mvv.y,f,yaw)}rig.rotation.y=0;rig.position.y=0;cam.position.set(0,1.65+(calm?0:Math.sin(tm*1.6)*.006),0);cam.rotation.set(pitch,yaw,0,'YXZ');cam.updateMatrixWorld();cam.getWorldPosition(head);
   const h=hands[0],w=hands[1];cam.getWorldDirection(ray.direction);ray.origin.copy(head);aim=null;let bd=1;if(!mon&&B.st!=='pour')for(const t of targets(h)){const p=t.p.clone().sub(head),a=p.dot(ray.direction);if(a<0||a>3.1)continue;const d=ray.distanceToPoint(t.p)/t.r;if(d<bd){bd=d;aim=t}}
   $('tip').textContent=playing&&aim?aim.l:'';let rest=wp(cam,-.24,-.27,-.48),fast=.22;const gd=ray.direction.y<-.05?-head.y/ray.direction.y:99,hit=gd<4.8?head.clone().addScaledVector(ray.direction,gd):null;
   if(mouse&&!mon&&hit&&h.wet>0&&cup&&!h.held&&Math.hypot(hit.x-C.x,hit.z-C.z)<1.3&&!(aim&&!h.smear)){rest=hit.clone().setY(.05);fast=.6;smearAt(h,hit.x,hit.z)}else{if(mouse&&!mon&&aim&&!h.held){rest=aim.p.clone();fast=.4}h.smear=null}
