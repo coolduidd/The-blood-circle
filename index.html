@@ -226,7 +226,7 @@ function build(d){const g=new T.Group(),b=d.bone,w=d.w||1;const m=b?M.bone:M.fle
    tube([V(s*.09,0,.02),V(s*.06,-.04,.05),V(0,-.045,.062)],.013,.01,m,hip,5,9,.1);tube([V(s*.088,-.01,.0),V(s*.075,-.07,-.01),V(s*.045,-.085,.02),V(s*.02,-.05,.055)],.014,.008,m,hip,5,9,.1);mesh(sph(.027,12),m,hip,s*.09,-.02,0)}
   mesh(rough(new T.ConeGeometry(.045,.12,12),.1,40),m,hip,0,.01,-.05,PI-.25).scale.z=.5}
  else{
- const c=const c=mesh(rough(new T.CapsuleGeometry(.17*w,.3,8,22),.08,11),m,tor,0,.34,0);c.scale.z=d.tusk?.95:.72;
+ const c=mesh(rough(new T.CapsuleGeometry(.17*w,.3,8,22),.08,11),m,tor,0,.34,0);c.scale.z=d.tusk?.95:.72;
  // Stylized monster anatomy, shown after the creature takes a hit.
  gore=new T.Group();gore.position.set(0,.31,.125);gore.visible=false;tor.add(gore);
  const cavityMat=new T.MeshStandardMaterial({color:0x260707,roughness:.95});
