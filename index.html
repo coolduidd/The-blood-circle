@@ -177,7 +177,7 @@ function dab(x,z,col,dx=0,dz=0){
  px.beginPath();px.ellipse(-1,-.6,w*.52,h*.25,0,0,Math.PI*2);px.fill();
  px.restore();
  if(R()<.075){px.globalAlpha=.38;px.fillStyle=col;px.beginPath();px.arc(u+(R()-.5)*20,v+(R()-.5)*20,1+R()*2,0,Math.PI*2);px.fill();px.globalAlpha=1}
- pt.needsUpdate=true
+ px.globalAlpha=1;pt.needsUpdate=true
 }
 /* ---------- cup ---------- */
 function cupMesh(t,s=1){
@@ -196,7 +196,7 @@ function cupMesh(t,s=1){
   const h=mesh(new T.ConeGeometry(.006,.038,5),sigilMat,g.demon,Math.cos(a)*.034,0,Math.sin(a)*.034);
   h.rotation.z=Math.cos(a)*.7;h.rotation.x=Math.sin(a)*.7;
  }
- g.demon.userData.baseY=.19;
+ g.demon.userData.baseY=.19;g.demon.rotation.x=PI/2;
  g.lid=new T.Group();mesh(cyl(.108,.112,.025,30),M.black,g.lid);mesh(cyl(.028,.036,.03,16),M.black,g.lid,0,.027,0);g.lid.position.y=.225;g.add(g.lid);g.scale.setScalar(s);return g
 }
 let cup=null,lidLoose=null;
@@ -227,8 +227,8 @@ const localBody=new T.Group(),localBodyPivot=new T.Group();
 scene.add(localBody);localBody.add(localBodyPivot);
 const localHide=new T.MeshStandardMaterial({color:0x514237,roughness:.96});
 const localCloth=new T.MeshStandardMaterial({color:0x302b26,roughness:1});
-mesh(new T.CapsuleGeometry(.23,.43,6,12),localHide,localBody,0,.94,0);
-mesh(new T.SphereGeometry(.24,16,12),localCloth,localBody,0,.58,.025).scale.set(1,.62,.9);
+mesh(new T.CapsuleGeometry(.23,.43,6,12),localHide,localBodyPivot,0,-.04,0);
+mesh(new T.SphereGeometry(.24,16,12),localCloth,localBodyPivot,0,-.34,.025).scale.set(1,.62,.9);
 for(const side of[-1,1]){
  const leg=new T.Group();leg.position.set(side*.13,.42,0);localBody.add(leg);
  mesh(new T.CapsuleGeometry(.085,.39,5,9),localHide,leg,0,0,0);
@@ -571,7 +571,7 @@ function netMessage(m){if(!m||typeof m!=='object')return;
   for(const [idx,p] of [[0,['lx','ly','lz','lv']],[1,['rx','ry','rz','rv']]]){
    const h=hp[idx];if(!h)continue;const [x,y,z,valid]=p;
    h.visible=!!m[valid]&&Number.isFinite(m[x])&&Number.isFinite(m[y])&&Number.isFinite(m[z]);
-   if(h.visible){h.position.copy(toLocal(m[x],m[y],m[z]));h.rotation.y=0;}
+   if(h.visible){h.position.copy(toLocal(m[x],m[y],m[z]));const pre=idx?'rr':'lr';h.rotation.set(m[pre+'x']||0,(m[pre+'y']||0)-yaw,m[pre+'z']||0,'YXZ');}
   }
  }
  if(m.type==='boss'){if(!mon)spawnBloodBoss()}
@@ -705,8 +705,8 @@ step=function(dt){
    const l=hands[0],r=hands[1];
    netSend({type:'pos',x:rig.position.x,y:rig.position.y,z:rig.position.z,yaw:hy(),
     hx:head.x,hy:head.y,hz:head.z,hyaw:hy(),hpitch:Math.asin(clamp(dir.y,-1,1)),
-    lv:l.g?1:0,lx:l.pos.x,ly:l.pos.y,lz:l.pos.z,
-    rv:r.g?1:0,rx:r.pos.x,ry:r.pos.y,rz:r.pos.z});
+    lv:l.g?1:0,lx:l.pos.x,ly:l.pos.y,lz:l.pos.z,lrx:l.o.rotation.x,lry:l.o.rotation.y,lrz:l.o.rotation.z,
+    rv:r.g?1:0,rx:r.pos.x,ry:r.pos.y,rz:r.pos.z,rrx:r.o.rotation.x,rry:r.o.rotation.y,rrz:r.o.rotation.z});
   }
  }
 };
