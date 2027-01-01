@@ -431,7 +431,7 @@ function bloodBotStep(dt){
  botSummonTimer-=dt;
  for(const b of bloodBots){
   b.timer-=dt;b.attack-=dt;
-  const target=mon?mon.g.position:(b.phase==='home'?b.home:C);
+  const target=mon?mon.g.position:((b.phase==='home'||b.phase==='returning')?b.home:C);
   const radius=mon?Math.max(1.1,mon.d.s*.9):1.9;
   const tx=mon?target.x+Math.cos(b.angle)*radius:target.x;
   const tz=mon?target.z+Math.sin(b.angle)*radius:target.z;
