@@ -25,11 +25,11 @@ button:hover{border-color:#d8201c}button:focus-visible{outline:3px solid #e9e2d6
 </head><body>
 <div id="hud"><div id="hurt"></div><div id="obj"></div><div id="msg"></div><div id="dot"></div><div id="tip"></div><div id="stats"><div id="hp"><i></i></div><div id="money"></div><div id="bl"></div></div></div>
 <div id="touch"><button id="tb">Bag</button><button id="tu">Use / hit</button></div>
-<div id="gameVersion" aria-label="Game version">THE BLOOD CIRCLE · v0.4.0 · build 68a6304</div>
+<div id="gameVersion" aria-label="Game version">THE BLOOD CIRCLE · v0.5.0 · VR RITUAL</div>
 <div id="menu"><h1>The Blood Circle</h1>
 <p id="info">Draw the circle. Draw the star. Kill what climbs out, then sell its bones.</p>
-<p>VR only. Move like a gorilla. Push off the ground, rocks and fence with your hands. Squeeze to grab. Left stick also walks, and clicking it switches between gorilla and standing height.</p>
-<div class="row"><button id="vr">Play in VR</button><button id="skip">Skip tutorial &amp; play</button><button id="copy">Copy game code for VR</button><button id="reset">Start over</button></div></div>
+<p>VR HEADSET ONLY. Use your controllers to move, grab the cup, dip your hand in blood, and trace the circle and star. The cleaner your symbols, the better the bones you earn.</p>
+<div class="row"><button id="vr">Play in VR</button><button id="skip">Skip tutorial &amp; play in VR</button><button id="reset">Start over</button></div></div>
 <script type="module" id="game">
 import * as T from 'three';
 const $=i=>document.getElementById(i),R=Math.random,V=(x,y,z)=>new T.Vector3(x,y,z),PI=Math.PI,clamp=T.MathUtils.clamp,lerp=T.MathUtils.lerp;
@@ -308,11 +308,20 @@ const pause=()=>{playing=false;$('menu').style.display='flex';$('hud').style.dis
 $('reset').onclick=()=>{try{localStorage.removeItem('bloodcircle')}catch{}Object.assign(S,{stage:0,main:false,money:0,blood:[0,0,0,0],kills:0,trophies:[]});showTrophies();if(mon)scene.remove(mon.g);mon=null;for(const b of bones)scene.remove(b.g);bones.length=0;B.n=[];B.st='back';for(const h of hands)h.held=null;setWorld();newCup(0,V(C.x+.98,.01,C.z+.62));$('info').textContent='Back to the beginning. Press Play in VR.'};
 /* ---------- VR ---------- */
 const ctr=[0,1].map(i=>{const g=ren.xr.getControllerGrip(i),r=ren.xr.getController(i);rig.add(g,r);const o={g,h:null};r.addEventListener('connected',e=>{const h=hands[e.data.handedness==='left'?0:e.data.handedness==='right'?1:i];h.src=e.data;h.g=g});r.addEventListener('disconnected',()=>{for(const h of hands)if(h.g===g)h.g=h.src=null});return o});
-$('vr').onclick=async()=>{const inf=$('info');if(!navigator.xr){inf.textContent='This game is VR only, and no headset was found. Open this page in your VR headset’s own browser.';return}
- try{const s=await navigator.xr.requestSession('immersive-vr',{optionalFeatures:['local-floor','bounded-floor']});ren.shadowMap.type=T.PCFShadowMap;grass.count=4200;ren.xr.setFoveation(1);await ren.xr.setSession(s);rig.position.y=-crouch;vel.set(0,0,0);start();vrp.visible=true;s.addEventListener('end',()=>{vrp.visible=false;grass.count=11000;cam.position.set(0,1.65,0);cam.fov=72;for(const h of hands){h.g=null;h.held=null;h.an=null}pause();setTimeout(size,50)})}
- catch(e){inf.textContent='VR was blocked here, either by this page or because no headset is ready. Put the game file (index.html) on a free web host such as GitHub Pages, then open that address in your headset’s browser.'}};
-$('copy').onclick=async()=>{const s='<!DOCTYPE html>\n<html lang="en"><head><meta charset="utf-8"><title>The Blood Circle</title><meta name="viewport" content="width=device-width,initial-scale=1">\n'+$('css').outerHTML+'\n'+$('imap').outerHTML+'\n</head><body>\n'+bodySrc+'\n'+$('game').outerHTML+'\n</body></html>';try{await navigator.clipboard.writeText(s);$('info').textContent='Copied. Paste it into a file named index.html on a free web host, then open that address in your headset.'}catch{$('info').textContent='Copying was blocked by this browser.'}};
-$('skip').onclick=()=>{goMain();start();$('info').textContent='Tutorial skipped. Desktop mode: use WASD or arrow keys to move and mouse to look.'};
+async function enterVR(skipTutorial=false){
+ const inf=$('info');
+ if(!navigator.xr){inf.textContent='Open The Blood Circle in your Quest browser and launch it from there. This game uses VR controllers.';return}
+ try{
+  const session=await navigator.xr.requestSession('immersive-vr',{optionalFeatures:['local-floor','bounded-floor']});
+  ren.shadowMap.type=T.PCFShadowMap;grass.count=4200;ren.xr.setFoveation(1);await ren.xr.setSession(session);
+  rig.position.y=-crouch;vel.set(0,0,0);
+  if(skipTutorial)goMain();
+  start();vrp.visible=true;
+  session.addEventListener('end',()=>{vrp.visible=false;grass.count=11000;cam.position.set(0,1.65,0);cam.fov=72;for(const h of hands){h.g=null;h.held=null;h.an=null}pause();setTimeout(size,50)});
+ }catch(e){inf.textContent='VR could not start. Make sure you opened this page in the Quest browser and allow the headset VR prompt.'}
+}
+$('vr').onclick=()=>enterVR(false);
+$('skip').onclick=()=>enterVR(true);
 let snapT=0,crouch=.78,skWas=false;
 function vrInput(dt){for(const h of hands){const gp=h.src?.gamepad;if(!h.g||!gp)continue;h.g.updateWorldMatrix(true,false);h.last.copy(h.pos);h.g.matrixWorld.decompose(h.o.position,h.o.quaternion,V(1,1,1));h.o.quaternion.multiply(q.setFromAxisAngle(V(1,0,0),-PI/4));h.q=(h.q||new T.Quaternion()).copy(h.o.quaternion);h.o.quaternion.multiply(q.setFromAxisAngle(V(0,0,1),-h.s*PI/2));if(h.an||h.smear){h.o.rotation.set(-.05,hy(),0,'YXZ')}const g=gp.buttons[0]?.pressed||gp.buttons[1]?.pressed;if(g&&!h.grip)vrGrab(h);if(!g&&h.grip)vrDrop(h);h.grip=g;
   const x=gp.axes[2]||0,y=gp.axes[3]||0;if(h.i===0){move(Math.abs(x)>.15?x:0,Math.abs(y)>.15?y:0,2.2*dt,hy());const k=gp.buttons[3]?.pressed;if(k&&!skWas)crouch=crouch?0:.78;skWas=k}else if(Math.abs(x)>.65){if(!snapT){const a=-Math.sign(x)*PI/6,c=head.clone();rig.position.sub(c).applyAxisAngle(V(0,1,0),a).add(c);rig.rotation.y+=a;snapT=1}}else snapT=0}
