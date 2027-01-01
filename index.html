@@ -25,7 +25,7 @@ button:hover{border-color:#d8201c}button:focus-visible{outline:3px solid #e9e2d6
 </head><body>
 <div id="hud"><div id="hurt"></div><div id="obj"></div><div id="msg"></div><div id="dot"></div><div id="tip"></div><div id="stats"><div id="hp"><i></i></div><div id="money"></div><div id="bl"></div></div></div>
 <div id="touch"><button id="tb">Bag</button><button id="tu">Use / hit</button></div>
-<div id="gameVersion" aria-label="Game version">THE BLOOD CIRCLE · v0.5.1 · VR AVATARS</div>
+<div id="gameVersion" aria-label="Game version">THE BLOOD CIRCLE · v0.5.2 · VR RITUAL</div>
 <div id="menu"><h1>The Blood Circle</h1>
 <p id="info">Draw the circle. Draw the star. Kill what climbs out, then sell its bones.</p>
 <p>VR HEADSET ONLY. Use your controllers to move, grab the cup, dip your hand in blood, and trace the circle and star. The cleaner your symbols, the better the bones you earn.</p>
@@ -307,7 +307,7 @@ function summon(){
  summoning=true;
  const starAccuracy=traceScore(1);
  lastRitualQuality=Math.round(circleAccuracy*.45+starAccuracy*.55);
- const consumedCup=cup,t=cup.t;
+ const consumedCup=cup,t=cup.t;shape=-1;drawGuide(-1);
  consumedCup.g.liq.material.emissive.set(0xff0808);
  consumedCup.g.liq.material.emissiveIntensity=2.8;
  consumedCup.g.demon.visible=true;
