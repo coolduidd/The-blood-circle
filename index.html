@@ -268,7 +268,7 @@ function objective(){const v=xr(),bagK=touch?'tap Bag':'press B',c=touch?'Aim at
 const dumpTip=()=>xr()?'Hold the bag over the grinder and tip it upside down.':B.st==='hand'?(touch?'Aim at':'Click')+' the grinder on your right to dump the bones in.':B.st==='back'?`Take your backpack out${touch?'':' with B'}, pick it up and dump it in the grinder.`:'Pick up the bag, then dump it in the grinder on your right.';
 function ui(){const o=objective(),m=`$${S.money}`,b=BLOOD.map((x,i)=>S.blood[i]?`${S.blood[i]} ${x.n}`:'').filter(Boolean).join(', ');$('obj').textContent=o;$('money').textContent=`${m}   Kills ${S.kills}`;$('bl').textContent=S.main?(b||'No blood on the shelf'):'';$('hp').firstChild.style.width=hp+'%';$('hurt').style.opacity=hurt;if(xr())vrp.put(msgT>0?msg:o,`${m}   Health ${Math.round(hp)}`+(b?`   ${b}`:''));rackCups.forEach((c,i)=>{c.visible=S.blood[i]>0;c.lab.set(S.blood[i]?`${BLOOD[i].n}\nx${S.blood[i]}`:'')})}
 const go=cb=>{fadeTo=1;fadeCb=cb};
-function setWorld(){tut.visible=!S.main;main.visible=S.main;rig.position.set(0,0,1.2);yaw=0;pitch=-.35;hp=100}
+function setWorld(){tut.visible=!S.main;main.visible=S.main;rig.position.set(-9,0,-6.75);head.set(-9,1.65,-6.75);yaw=0;pitch=-.35;hp=100}
 function goMain(){S.main=true;S.stage=9;B.st='back';setWorld();save();say('Your plot');netAutoJoin()}
 /* ---------- actions ---------- */
 const buzz=(h,a,ms)=>{try{h?.src?.gamepad?.hapticActuators?.[0]?.pulse(a,ms)}catch{}};
@@ -431,41 +431,20 @@ function makeBloodBot(i){
 for(let i=0;i<3;i++)bloodBots.push(makeBloodBot(i));
 let botSummonTimer=11,botSummonInProgress=false;
 function bloodBotStep(dt){
- if(!S.main)return;
- botSummonTimer-=dt;
+ // AI monkeys are confined to their own plots. They never visit the player's plot,
+ // approach the public circle, place offerings, or trigger boss summons.
  for(const b of bloodBots){
-  b.timer-=dt;b.attack-=dt;
-  const target=mon?mon.g.position:((b.phase==='home'||b.phase==='returning')?b.home:C);
-  const radius=mon?Math.max(1.1,mon.d.s*.9):1.9;
-  const tx=mon?target.x+Math.cos(b.angle)*radius:target.x;
-  const tz=mon?target.z+Math.sin(b.angle)*radius:target.z;
-  const dx=tx-b.g.position.x,dz=tz-b.g.position.z,dist=Math.hypot(dx,dz);
-  if(dist>.2){b.g.position.x+=dx/dist*dt*(mon?1.55:1.25);b.g.position.z+=dz/dist*dt*(mon?1.55:1.25)}
-  b.g.rotation.y=Math.atan2(dx,dz);
-  b.vessel.position.y=.88+Math.sin(tm*4+b.i)*.035;
-  if(mon&&mon.st!=='rise'&&dist<radius+1.2&&b.attack<=0){b.attack=.72+R()*.3;strike(8+R()*7,null)}
-  if(!mon&&b.phase==='outbound'&&Math.hypot(b.g.position.x-C.x,b.g.position.z-C.z)<2.1)b.phase='offering';
-  if(!mon&&b.phase==='returning'&&b.g.position.distanceTo(b.home)<.35)b.phase='home';
+  b.timer-=dt;
+  b.attack=0;
+  const home=b.home;
+  const dx=home.x-b.g.position.x,dz=home.z-b.g.position.z;
+  const dist=Math.hypot(dx,dz);
+  if(dist>.08){b.g.position.x+=dx/dist*Math.min(dist,dt*.8);b.g.position.z+=dz/dist*Math.min(dist,dt*.8)}
+  b.g.rotation.y=Math.sin(tm*.35+b.i)*.12;
+  b.vessel.position.y=.88+Math.sin(tm*2+b.i)*.018;
+  b.phase='home';
  }
- if(botSummonTimer<=0&&!mon&&!cup&&!botSummonInProgress){
-  botSummonTimer=24+R()*9;
-  if(R()<.5){
-   botSummonInProgress=true;
-   const bot=bloodBots[Math.floor(R()*bloodBots.length)];
-   bot.phase='outbound';
-   const tier=Math.max(0,bot.blood.reduce((best,count,i)=>count?i:best,0));
-   say('An AI monkey is bringing a blood offering from its own plot…');
-   const offer=()=>{
-    if(!S.main){bot.phase='home';botSummonInProgress=false;return}
-    if(Math.hypot(bot.g.position.x-C.x,bot.g.position.z-C.z)>2.2){setTimeout(offer,500);return}
-    bot.phase='offering';
-    newCup(tier,V(C.x+.72,.01,C.z+.65));summon();
-    say('The AI monkey placed its blood offering in the public circle!');
-    bot.phase='returning';botSummonInProgress=false;
-   };
-   offer();
-  }else say('The AI monkeys tried to summon… nothing answered.');
- }
+ botSummonInProgress=false;
 }
 
 const plotSpots=[[-9,0,-8],[9,0,-8],[-9,0,8],[9,0,8]],plotMirrors=[];
