@@ -373,13 +373,16 @@ const botEyes=new T.MeshStandardMaterial({color:0xff3924,emissive:0x9d1008,emiss
 const botCloth=new T.MeshStandardMaterial({color:0x263c28,roughness:1});
 const botGold=new T.MeshStandardMaterial({color:0x9a7137,metalness:.7,roughness:.3});
 const aiHomes=[V(-3.25,0,13),V(3.25,0,13),V(0,0,19)];
-// A broad, level grass corridor leads from the AI plots to the shared ritual circle.
+// Open grassy walkway from the AI plots to the public summoning area — no side walls.
 const aiWalk=new T.Group();scene.add(aiWalk);
 mesh(box(8.2,.12,23),new T.MeshStandardMaterial({color:0x29462a,roughness:1}),aiWalk,0,-.035,9.2);
 mesh(box(7.4,.035,22),new T.MeshStandardMaterial({color:0x47723a,roughness:1}),aiWalk,0,.035,9.2);
-for(const x of[-4.15,4.15]){
- mesh(box(.22,.38,23),M.stone,aiWalk,x,.16,9.2);
- for(let z=-1;z<21;z+=1.4)mesh(sph(.12,7),new T.MeshStandardMaterial({color:0x5d8a43,roughness:1}),aiWalk,x,.43,z);
+// Soft grass tufts mark the edges without forming walls or barriers.
+for(const x of[-3.85,3.85]){
+ for(let z=-1;z<21;z+=1.15){
+  const tuft=mesh(sph(.09,7),new T.MeshStandardMaterial({color:0x5d8a43,roughness:1}),aiWalk,x,.13,z);
+  tuft.scale.set(.75,1.6,.75);
+ }
 }
 // Three gated AI plots, each with a sign and a clear opening toward the walkway.
 aiHomes.forEach((p,i)=>{
