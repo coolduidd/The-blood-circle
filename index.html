@@ -19,12 +19,13 @@ button:hover{border-color:#d8201c}button:focus-visible{outline:3px solid #e9e2d6
 #dot{position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px;border-radius:50%;background:#e9e2d6}
 #msg{position:absolute;left:50%;top:28%;transform:translateX(-50%);width:92vw;text-align:center;font:600 clamp(30px,5vw,52px) "Grenze Gotisch",serif;opacity:0;transition:opacity .5s}
 #hurt{position:absolute;inset:0;background:radial-gradient(transparent 45%,#8a0b08);opacity:0}
-#touch{position:fixed;right:16px;bottom:20px;z-index:3;display:none;grid-template-columns:1fr 1fr;gap:10px}#touch button{min-height:62px;opacity:.85}
+#gameVersion{position:fixed;right:12px;bottom:10px;z-index:9;padding:5px 9px;background:#080a0ddd;border:1px solid #71302b;border-radius:3px;color:#d6b7a9;font:12px/1.3 Arial,sans-serif;letter-spacing:.5px;pointer-events:none}#touch{position:fixed;right:16px;bottom:20px;z-index:3;display:none;grid-template-columns:1fr 1fr;gap:10px}#touch button{min-height:62px;opacity:.85}
 </style>
 <script type="importmap" id="imap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
 </head><body>
 <div id="hud"><div id="hurt"></div><div id="obj"></div><div id="msg"></div><div id="dot"></div><div id="tip"></div><div id="stats"><div id="hp"><i></i></div><div id="money"></div><div id="bl"></div></div></div>
 <div id="touch"><button id="tb">Bag</button><button id="tu">Use / hit</button></div>
+<div id="gameVersion" aria-label="Game version">THE BLOOD CIRCLE · v0.4.0 · build 68a6304</div>
 <div id="menu"><h1>The Blood Circle</h1>
 <p id="info">Draw the circle. Draw the star. Kill what climbs out, then sell its bones.</p>
 <p>VR only. Move like a gorilla. Push off the ground, rocks and fence with your hands. Squeeze to grab. Left stick also walks, and clicking it switches between gorilla and standing height.</p>
