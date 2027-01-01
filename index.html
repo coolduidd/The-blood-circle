@@ -504,9 +504,24 @@ function netAvatar(id){
  const chestMat=new T.MeshStandardMaterial({color:0x392f29,roughness:1});
  const faceMat=new T.MeshStandardMaterial({color:0x171311,roughness:.92});
  const eyeMat=new T.MeshBasicMaterial({color:0xe65a37});
- mesh(new T.CapsuleGeometry(.27,.58,6,12),hideMat,g,0,.83,0);
- mesh(new T.SphereGeometry(.29,18,14),chestMat,g,0,1.02,.035).scale.set(1,.82,.82);
- const head=new T.Group();head.position.set(0,1.5,0);g.add(head);
+ // Legs stay beneath the torso pivot so the whole upper body can lean with head pitch.
+ for(const side of[-1,1]){
+  const leg=new T.Group();leg.position.set(side*.13,.48,0);g.add(leg);
+  mesh(new T.CapsuleGeometry(.085,.43,5,10),hideMat,leg,0,0,0);
+  mesh(new T.SphereGeometry(.105,12,10),chestMat,leg,0,-.26,.055).scale.set(1,.55,1.35);
+ }
+ const pivot=new T.Group();pivot.position.set(0,.95,0);g.add(pivot);
+ mesh(new T.CapsuleGeometry(.25,.4,6,12),hideMat,pivot,0,-.02,0);
+ mesh(new T.SphereGeometry(.28,18,14),chestMat,pivot,0,.03,.04).scale.set(1,.8,.86);
+ for(const side of[-1,1]){
+  mesh(new T.SphereGeometry(.12,12,10),hideMat,pivot,side*.25,.17,0).scale.set(1.1,.9,1);
+  const arm=new T.Group();arm.position.set(side*.29,.12,0);arm.rotation.z=-side*.18;pivot.add(arm);
+  mesh(new T.CapsuleGeometry(.075,.24,5,9),hideMat,arm,0,-.17,0);
+  const fore=new T.Group();fore.position.y=-.31;arm.add(fore);
+  mesh(new T.CapsuleGeometry(.06,.22,5,9),hideMat,fore,0,-.13,0);
+  mesh(new T.SphereGeometry(.065,12,10),chestMat,fore,0,-.28,.015).scale.set(1,.7,1.1);
+ }
+ const head=new T.Group();head.position.set(0,.62,.015);pivot.add(head);
  mesh(new T.SphereGeometry(.235,20,16),hideMat,head,0,0,0);
  mesh(new T.SphereGeometry(.155,16,12),faceMat,head,0,-.045,.16).scale.set(1,.78,.7);
  mesh(new T.SphereGeometry(.09,14,10),chestMat,head,0,-.105,.22).scale.set(1.25,.68,.65);
@@ -514,7 +529,6 @@ function netAvatar(id){
   mesh(new T.SphereGeometry(.09,12,10),hideMat,head,side*.225,.025,0).scale.set(.65,1,1);
   mesh(new T.SphereGeometry(.023,10,8),eyeMat,head,side*.085,.035,.195);
  }
- // Hands are separate tracked shapes. No long arm bars are drawn.
  const playerHands=[-1,1].map(side=>{
   const h=new T.Group();
   const palm=mesh(new T.SphereGeometry(.085,14,10),hideMat,h,0,0,0);palm.scale.set(1,.28,1.22);
@@ -522,7 +536,7 @@ function netAvatar(id){
   mesh(new T.CapsuleGeometry(.018,.065,3,7),hideMat,h,side*.09,0,.015).rotation.z=side*.8;
   h.visible=false;g.add(h);return h;
  });
- g.userData.head=head;g.userData.hands=playerHands;
+ g.userData.head=head;g.userData.hands=playerHands;g.userData.bodyPivot=pivot;
  scene.add(g);net.remote.set(id,g);return g
 }
 function netMessage(m){if(!m||typeof m!=='object')return;
@@ -530,18 +544,19 @@ function netMessage(m){if(!m||typeof m!=='object')return;
  if(m.type==='playerJoined'){net.links.set(m.from,true);netStatus('Public lobby '+net.room+' · '+(net.links.size+1)+' player(s)');return}
  if(m.type==='playerLeft'){netRemove(m.from);return}
  if(m.type==='pos'){
-  const g=netAvatar(m.from),yaw=m.yaw||0;
+  const g=netAvatar(m.from),yaw=m.hyaw??m.yaw??0,pitch=clamp(m.hpitch||0,-1.15,1.15);
   g.position.set(clamp(m.x,-30,30),clamp(m.y,-2,5),clamp(m.z,-30,30));g.rotation.y=yaw;
   const toLocal=(x,y,z)=>V(x-m.x,y-m.y,z-m.z).applyAxisAngle(V(0,1,0),-yaw);
+  g.userData.bodyPivot.rotation.x=pitch;
   if(Number.isFinite(m.hx)&&Number.isFinite(m.hy)&&Number.isFinite(m.hz)){
-   g.userData.head.position.copy(toLocal(m.hx,m.hy,m.hz));
-   g.userData.head.rotation.set(m.hpitch||0,(m.hyaw||yaw)-yaw,0,'YXZ');
+   const p=toLocal(m.hx,m.hy,m.hz).sub(g.userData.bodyPivot.position).applyAxisAngle(V(1,0,0),-pitch);
+   g.userData.head.position.copy(p);
   }
   const hp=g.userData.hands||[];
   for(const [idx,p] of [[0,['lx','ly','lz','lv']],[1,['rx','ry','rz','rv']]]){
    const h=hp[idx];if(!h)continue;const [x,y,z,valid]=p;
    h.visible=!!m[valid]&&Number.isFinite(m[x])&&Number.isFinite(m[y])&&Number.isFinite(m[z]);
-   if(h.visible)h.position.copy(toLocal(m[x],m[y],m[z]));
+   if(h.visible){h.position.copy(toLocal(m[x],m[y],m[z]));h.rotation.y=0;}
   }
  }
  if(m.type==='boss'){if(!mon)spawnBloodBoss()}
