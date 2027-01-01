@@ -87,6 +87,16 @@ export class Matchmaker {
       safe.y = Math.max(-2, Math.min(5, Number(safe.y) || 0));
       safe.z = Math.max(-30, Math.min(30, Number(safe.z) || 0));
       safe.yaw = Number(safe.yaw) || 0;
+      for (const key of ["hx","hy","hz","lx","ly","lz","rx","ry","rz"]) {
+        const value = Number(safe[key]);
+        safe[key] = Number.isFinite(value) ? Math.max(-30, Math.min(30, value)) : 0;
+      }
+      for (const key of ["hyaw","hpitch"]) {
+        const value = Number(safe[key]);
+        safe[key] = Number.isFinite(value) ? Math.max(-Math.PI, Math.min(Math.PI, value)) : 0;
+      }
+      safe.lv = safe.lv === 1 ? 1 : 0;
+      safe.rv = safe.rv === 1 ? 1 : 0;
     }
     if (safe.type === "bossHit") safe.damage = Math.max(0, Math.min(90, Number(safe.damage) || 0));
     this.broadcast(data.room, safe, socket);
