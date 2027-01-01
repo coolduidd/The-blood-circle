@@ -268,7 +268,7 @@ const dumpTip=()=>xr()?'Hold the bag over the grinder and tip it upside down.':B
 function ui(){const o=objective(),m=`$${S.money}`,b=BLOOD.map((x,i)=>S.blood[i]?`${S.blood[i]} ${x.n}`:'').filter(Boolean).join(', ');$('obj').textContent=o;$('money').textContent=`${m}   Kills ${S.kills}`;$('bl').textContent=S.main?(b||'No blood on the shelf'):'';$('hp').firstChild.style.width=hp+'%';$('hurt').style.opacity=hurt;if(xr())vrp.put(msgT>0?msg:o,`${m}   Health ${Math.round(hp)}`+(b?`   ${b}`:''));rackCups.forEach((c,i)=>{c.visible=S.blood[i]>0;c.lab.set(S.blood[i]?`${BLOOD[i].n}\nx${S.blood[i]}`:'')})}
 const go=cb=>{fadeTo=1;fadeCb=cb};
 function setWorld(){tut.visible=!S.main;main.visible=S.main;rig.position.set(0,0,1.2);yaw=0;pitch=-.35;hp=100}
-function goMain(){S.main=true;S.stage=9;B.st='back';setWorld();save();say('Your plot')}
+function goMain(){S.main=true;S.stage=9;B.st='back';setWorld();save();say('Your plot');netAutoJoin()}
 /* ---------- actions ---------- */
 const buzz=(h,a,ms)=>{try{h?.src?.gamepad?.hapticActuators?.[0]?.pulse(a,ms)}catch{}};
 const hold=(h,k,o)=>{h.held={k,o}};
@@ -337,28 +337,31 @@ function vrGrab(h){const l=local(h.pos);if(!h.held&&l.z>-.02&&l.y>-.4&&l.y<.35){
 function vrDrop(h){const k=h.held?.k,o=h.held?.o;h.held=null;if(k==='bone'){o.st='fall';o.vy=0}if(k==='cup'&&cup){cup.g.position.y=.01;cup.g.rotation.set(0,0,0)}if(k==='lid')lidLoose.position.y=.02,lidLoose.rotation.set(0,0,0);if(k==='bag'){const l=local(h.pos);if(l.z>-.02&&l.y>-.4)B.st='back';else{B.st='ground';bag.position.y=0;bag.rotation.set(0,hy(),0)}}}
 
 /* ---------- public plots + multiplayer ---------- */
-const net={peer:null,host:false,room:'',links:new Map(),remote:new Map(),last:0,seq:0};
+const net={socket:null,connecting:false,room:'',playerId:'',plot:-1,links:new Map(),remote:new Map(),last:0,seq:0};
 const netUI=document.createElement('section');
 netUI.id='networkPanel';
 netUI.style.cssText='position:fixed;z-index:8;right:14px;top:14px;width:min(310px,90vw);padding:12px;background:#090b0eeF;border:1px solid #73302b;color:#eee;font:16px Grenze,Georgia,serif;display:none;pointer-events:auto';
-netUI.innerHTML=`<b style="color:#df3930;font-size:22px">THE BLOOD CIRCLE · ONLINE</b><div style="margin:7px 0">Room code: <input id="bcRoom" maxlength="12" placeholder="e.g. RITUAL7" style="width:115px;background:#191919;color:white;border:1px solid #666;padding:7px"></div><div style="display:flex;gap:6px;flex-wrap:wrap"><button id="bcHost">Create room</button><button id="bcJoin">Join room</button><button id="bcLeave">Leave</button></div><div id="bcStatus" style="margin:8px 0;color:#d7b6a8">Offline</div><hr style="border-color:#533"><b>PUBLIC PLOTS</b><div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:6px"><button data-plot="0">Plot 1</button><button data-plot="1">Plot 2</button><button data-plot="2">Plot 3</button><button data-plot="3">Plot 4</button><button id="bcRitual">Shared ritual</button></div><small>Each plot is a larger combat arena with a mirror. The central ritual is shared with everyone in your room.</small>`;
+netUI.innerHTML=`<b style="color:#df3930;font-size:22px">THE BLOOD CIRCLE · PUBLIC</b><div id="bcStatus" style="margin:8px 0;color:#d7b6a8">Searching for a public lobby…</div><div style="display:flex;gap:6px;flex-wrap:wrap"><button id="bcReconnect">Find public lobby</button><button id="bcLeave">Disconnect</button></div><hr style="border-color:#533"><b>YOUR PLOT</b><div id="bcPlot" style="margin:6px 0">Waiting for matchmaking…</div><div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:6px"><button data-plot="0">Plot 1</button><button data-plot="1">Plot 2</button><button data-plot="2">Plot 3</button><button data-plot="3">Plot 4</button><button id="bcRitual">Shared ritual</button></div><small>Public lobbies fit up to four players. You are assigned your own plot automatically.</small>`;
 document.body.append(netUI);
 const netToggle=document.createElement('button');netToggle.textContent='ONLINE / PLOTS';netToggle.style.cssText='position:fixed;z-index:7;right:14px;top:14px;pointer-events:auto';document.body.append(netToggle);
 netToggle.onclick=()=>netUI.style.display=netUI.style.display==='none'?'block':'none';
 const netStatus=t=>{const e=$('bcStatus');if(e)e.textContent=t};
-const netSend=o=>{const m={...o,from:net.peer?.id};for(const c of net.links.values())if(c.open)try{c.send(m)}catch{}};
-function netRemove(id){const o=net.remote.get(id);if(o){scene.remove(o);net.remote.delete(id)}net.links.delete(id);netStatus(`Online · ${net.links.size+1} player(s)`)}
+const MATCHMAKER_URL='wss://blood-circle-matchmaker.YOUR-SUBDOMAIN.workers.dev/match';
+const netSend=o=>{if(net.socket?.readyState===WebSocket.OPEN)try{net.socket.send(JSON.stringify(o))}catch{}};
+function netRemove(id){const o=net.remote.get(id);if(o){scene.remove(o);net.remote.delete(id)}net.links.delete(id);netStatus(`Public lobby ${net.room} · ${net.links.size+1} player(s)`)}
 function netAvatar(id){if(net.remote.has(id))return net.remote.get(id);const g=new T.Group(),mat=new T.MeshStandardMaterial({color:0x9b2420,roughness:.8});mesh(new T.CapsuleGeometry(.23,.72,4,8),mat,g,0,.75,0);mesh(new T.SphereGeometry(.19,10,8),M.black,g,0,1.35,0);scene.add(g);net.remote.set(id,g);return g}
-function netMessage(c,m){if(!m||typeof m!=='object')return;if(m.type==='pos'){const g=netAvatar(m.from);g.position.set(clamp(m.x,-6,6),clamp(m.y,-1,2),clamp(m.z,-6,6));g.rotation.y=m.yaw||0}
+function netMessage(m){if(!m||typeof m!=='object')return;
+ if(m.type==='welcome'){net.room=m.room;net.playerId=m.playerId;net.plot=m.plot;net.links.clear();for(const p of m.roster||[])net.links.set(p.id,true);const [x,y,z]=plotSpots[net.plot];rig.position.set(x,0,z+1.25);head.set(x,1.65,z+1.25);$('bcPlot').textContent='Plot '+(net.plot+1)+' · Lobby '+net.room;netStatus('Joined public lobby '+net.room+' · '+m.count+'/'+m.capacity+' players');for(const p of m.roster||[])netAvatar(p.id);return}
+ if(m.type==='playerJoined'){net.links.set(m.from,true);netStatus('Public lobby '+net.room+' · '+(net.links.size+1)+' player(s)');return}
+ if(m.type==='playerLeft'){netRemove(m.from);return}
+ if(m.type==='pos'){const g=netAvatar(m.from);g.position.set(clamp(m.x,-30,30),clamp(m.y,-2,5),clamp(m.z,-30,30));g.rotation.y=m.yaw||0}
  if(m.type==='boss'){if(!mon)spawnBloodBoss()}
  if(m.type==='bossHit'&&mon?.boss){mon.hp-=Math.min(90,m.damage||0);if(mon.hp<=0)die()}
- if(m.type==='plot'){/* plots are shared visits; remote avatar positions are authoritative */}}
-function netAccept(c){if(!c||net.links.has(c.peer))return;net.links.set(c.peer,c);c.on('data',m=>{netMessage(c,m);if(m?.type==='boss')for(const [id,x]of net.links)if(id!==c.peer&&x.open)try{x.send(m)}catch{}});c.on('close',()=>netRemove(c.peer));c.on('error',()=>netRemove(c.peer));netStatus(`Online · ${net.links.size+1} player(s)`)}
-async function netLoad(){if(!window.Peer){await new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js';s.onload=ok;s.onerror=no;document.head.append(s)})}return window.Peer}
-async function netHost(){try{const Peer=await netLoad(),code=($('bcRoom').value.trim()||Math.random().toString(36).slice(2,8)).toUpperCase();$('bcRoom').value=code;net.peer=new Peer('bloodcircle-'+code);net.host=true;net.room=code;net.peer.on('open',()=>netStatus(`Hosting ${code} · share this code`));net.peer.on('connection',c=>netAccept(c));net.peer.on('error',e=>netStatus('Connection error: '+e.type))}catch(e){netStatus('Could not load multiplayer networking. Check your connection.')}}
-async function netJoin(){try{const Peer=await netLoad(),code=$('bcRoom').value.trim().toUpperCase();if(!code)return netStatus('Enter a room code first.');net.peer=new Peer();net.host=false;net.room=code;net.peer.on('open',()=>{const c=net.peer.connect('bloodcircle-'+code,{reliable:true});c.on('open',()=>{netAccept(c);netStatus('Joined '+code)})});net.peer.on('error',e=>netStatus('Could not join: '+e.type))}catch(e){netStatus('Could not load multiplayer networking. Check your connection.')}}
-function netLeave(){for(const c of net.links.values())try{c.close()}catch{}net.links.clear();for(const g of net.remote.values())scene.remove(g);net.remote.clear();try{net.peer?.destroy()}catch{}net.peer=null;netStatus('Offline')}
-$('bcHost').onclick=netHost;$('bcJoin').onclick=netJoin;$('bcLeave').onclick=netLeave;
+ if(m.type==='plot'){/* Remote plot visits are represented by player positions. */}}
+function netAutoJoin(){if(net.socket||net.connecting)return;net.connecting=true;netStatus('Finding a public lobby…');if(MATCHMAKER_URL.includes('YOUR-SUBDOMAIN')){net.connecting=false;netStatus('Matchmaking backend needs its Cloudflare URL configured.');return}
+ try{const ws=new WebSocket(MATCHMAKER_URL);net.socket=ws;ws.onopen=()=>{net.connecting=false;netStatus('Connected · assigning your plot…')};ws.onmessage=e=>{try{netMessage(JSON.parse(e.data))}catch{}};ws.onerror=()=>netStatus('Could not reach the matchmaking server.');ws.onclose=()=>{net.connecting=false;net.socket=null;netStatus('Disconnected from public lobby. Press Find public lobby to reconnect.');for(const id of [...net.remote.keys()])netRemove(id)}}catch(e){net.connecting=false;net.socket=null;netStatus('Could not start public matchmaking.')}}
+function netLeave(){try{net.socket?.close()}catch{}net.socket=null;net.connecting=false;net.links.clear();for(const g of net.remote.values())scene.remove(g);net.remote.clear();netStatus('Disconnected')}
+$('bcReconnect').onclick=netAutoJoin;$('bcLeave').onclick=netLeave;
 const plotSpots=[[-9,0,-8],[9,0,-8],[-9,0,8],[9,0,8]],plotMirrors=[];
 const plotFloor=new T.MeshStandardMaterial({color:0x211a14,roughness:.94}),plotRim=new T.MeshStandardMaterial({color:0x681713,roughness:.55,metalness:.18,emissive:0x210302}),mirrorGlass=new T.MeshStandardMaterial({color:0x34404a,metalness:.92,roughness:.09,envMapIntensity:2.5});
 for(let i=0;i<plotSpots.length;i++){
@@ -386,7 +389,7 @@ summon=function(){oldSummon();if(S.main&&R()<.22){if(mon){scene.remove(mon.g);mo
 const oldStrike=strike;
 strike=function(dmg,h){oldStrike(dmg,h);if(mon?.boss)netSend({type:'bossHit',damage:Math.min(90,dmg)})};
 const oldStep=step;
-step=function(dt){oldStep(dt);if(playing&&net.peer&&net.peer.open){net.last+=dt;if(net.last>.09){net.last=0;netSend({type:'pos',x:rig.position.x,y:rig.position.y,z:rig.position.z,yaw:rig.rotation.y})}}};
+step=function(dt){oldStep(dt);if(playing&&net.socket?.readyState===WebSocket.OPEN){net.last+=dt;if(net.last>.09){net.last=0;netSend({type:'pos',x:rig.position.x,y:rig.position.y,z:rig.position.z,yaw:rig.rotation.y})}}};
 
 /* ---------- loop ---------- */
 const head=V(0,1.65,1.2),q=new T.Quaternion(),ray=new T.Ray();let aim=null,fl=0,nextFl=9,tm=0;
