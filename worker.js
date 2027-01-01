@@ -91,6 +91,10 @@ export class Matchmaker {
         const value = Number(safe[key]);
         safe[key] = Number.isFinite(value) ? Math.max(-30, Math.min(30, value)) : 0;
       }
+      for (const key of ["lrx","lry","lrz","rrx","rry","rrz"]) {
+        const value = Number(safe[key]);
+        safe[key] = Number.isFinite(value) ? Math.max(-Math.PI, Math.min(Math.PI, value)) : 0;
+      }
       for (const key of ["hyaw","hpitch"]) {
         const value = Number(safe[key]);
         safe[key] = Number.isFinite(value) ? Math.max(-Math.PI, Math.min(Math.PI, value)) : 0;
