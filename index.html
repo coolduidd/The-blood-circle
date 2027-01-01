@@ -217,6 +217,7 @@ function skull(m){const g=new T.Group(),G=new T.SphereGeometry(1,64,48),p=G.attr
  return{g,J}}
 function build(d){const g=new T.Group(),b=d.bone,w=d.w||1;const m=b?M.bone:M.flesh.clone();if(!b)m.color.set(d.c).multiplyScalar(3.2);const hip=new T.Group();hip.position.y=.92;g.add(hip);
  const tor=new T.Group();hip.add(tor);
+ let gore=null;
  const loose=[];if(b){for(let i=0;i<19;i++){const y=-.01+i*.0365,z=-.05+.022*Math.sin(i*.36),k=1-.018*i;mesh(rough(cyl(.021*k,.023*k,.026,14),.1,80),m,tor,0,y,z);mesh(new T.ConeGeometry(.007,.04,6),m,tor,0,y-.006,z-.032,-PI/2-.5);if(i%1==0)mesh(new T.CapsuleGeometry(.0048,.05*k,3,6),m,tor,0,y,z-.012,0,0,PI/2)}
   const W=[.07,.1,.121,.134,.142,.145,.142,.134,.12,.1];for(let i=0;i<10;i++)for(const s of[-1,1]){const w=W[i],y=.545-i*.034,P=[V(s*.012,y,-.055),V(s*w*.6,y+.008,-.088),V(s*w*.98,y-.022,-.03),V(s*w*.93,y-.05,.035)];if(i<7)P.push(V(s*w*.52,y-.066,.088),V(s*.012,y-.05+i*.008,.104));else P.push(V(s*w*.72,y-.06,.07));loose.push(tube(P,.0078,.0062,m,tor,5,8,.09))}
   const st=tube([V(0,.535,.092),V(0,.47,.106),V(0,.38,.112),V(0,.3,.108)],.017,.009,m,tor,6,10,.14);st.scale.z=.96;
